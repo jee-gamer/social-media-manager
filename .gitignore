@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+tsconfig.tsbuildinfo
+
+.env
+.env.*
+!.env.example
+
+uploads
+prisma/dev.db
+prisma/dev.db-journal
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*

@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Platform {
+  youtube
+  tiktok
+  instagram
+  x
+  facebook
+}
+
+enum PostBatchStatus {
+  publishing
+  partially_published
+  published
+  publish_failed
+  deleting
+  partially_deleted
+  deleted
+  delete_failed
+  manually_resolved
+}
+
+enum PlatformPostStatus {
+  queued
+  publishing
+  published
+  publish_failed
+  deleting
+  deleted
+  delete_failed
+  delete_unsupported
+  manually_resolved
+}
+
+enum ActivityEventType {
+  post_batch_created
+  publish_started
+  publish_succeeded
+  publish_failed
+  retry_requested
+  deletion_requested
+  deletion_succeeded
+  deletion_failed
+  deletion_unsupported
+  manual_resolution_recorded
+}
+
+model PostBatch {
+  id                  String          @id @default(cuid())
+  titleCaption        String
+  status              PostBatchStatus @default(publishing)
+  sourceVideoId       String
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  deletionRequestedAt DateTime?
+
+  sourceVideo   SourceVideo    @relation(fields: [sourceVideoId], references: [id])
+  platformPosts PlatformPost[]
+  activityLogs  ActivityLog[]
+}
+
+model PlatformPost {
+  id                   String             @id @default(cuid())
+  platform             Platform
+  status               PlatformPostStatus @default(queued)
+  platformPostId       String?
+  platformMediaId      String?
+  platformUrl          String?
+  lastError            String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  deletedAt            DateTime?
+  manuallyResolvedAt   DateTime?
+  manualResolutionNote String?
+
+  postBatchId       String
+  connectedAccountId String?
+
+  postBatch        PostBatch         @relation(fields: [postBatchId], references: [id])
+  connectedAccount ConnectedAccount? @relation(fields: [connectedAccountId], references: [id])
+  activityLogs     ActivityLog[]
+
+  @@index([postBatchId])
+  @@index([platform])
+}
+
+model SourceVideo {
+  id               String   @id @default(cuid())
+  storagePath      String
+  originalFilename String
+  mimeType         String
+  sizeBytes        Int
+  durationSeconds  Int?
+  width            Int?
+  height           Int?
+  createdAt        DateTime @default(now())
+
+  postBatches PostBatch[]
+}
+
+model ConnectedAccount {
+  id                    String   @id @default(cuid())
+  platform              Platform @unique
+  displayName           String
+  externalAccountId     String
+  accessTokenEncrypted  String
+  refreshTokenEncrypted String?
+  expiresAt             DateTime?
+  scopes                String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  platformPosts PlatformPost[]
+}
+
+model ActivityLog {
+  id             String            @id @default(cuid())
+  eventType      ActivityEventType
+  message        String
+  metadataJson   String?
+  createdAt      DateTime          @default(now())
+  postBatchId    String
+  platformPostId String?
+
+  postBatch    PostBatch     @relation(fields: [postBatchId], references: [id])
+  platformPost PlatformPost? @relation(fields: [platformPostId], references: [id])
+
+  @@index([postBatchId])
+  @@index([platformPostId])
+}
